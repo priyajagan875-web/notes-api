@@ -5,7 +5,7 @@ notes = []
  
 @app.get("/health")
 def health():
-    return jsonify(status="ok")
+    return jsonify(status="ok", version=2)
  
 @app.get("/notes")
 def get_notes():

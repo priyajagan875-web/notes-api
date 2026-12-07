@@ -20,3 +20,26 @@ jobs:
       - run: pytest
  
       - run: docker build -t notes-api .
+ 
+  deploy:
+    needs: test-and-build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+ 
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-south-1
+ 
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+ 
+      - run: |
+          docker build -t ${{ steps.ecr.outputs.registry }}/notes-api:latest .
+          docker push ${{ steps.ecr.outputs.registry }}/notes-api:latest
+ 
+      - run: |
+          aws ecs update-service --cluster notes-api-cluster --service notes-api-service --force-new-deployment
